@@ -1,0 +1,70 @@
+bundle:
+  name: charge-up-australia
+
+variables:
+  catalog:
+    default: danny_demo_catalog
+    description: Unity Catalog catalog name (Delta analytics tables)
+  schema:
+    default: charging
+    description: Schema name for tables
+  warehouse_id:
+    default: "2b326828bf2cdae0"
+    description: SQL Warehouse ID for queries and dashboard
+  lakebase_catalog:
+    default: charge_up_au
+    description: Unity Catalog catalog for Lakebase Autoscaling (registered via postgres/catalogs API)
+
+workspace:
+  host: https://fe-sandbox-dw-sandbox-serverless.cloud.databricks.com/
+
+resources:
+  # ----------------------------------------------------------
+  # NOTE: Lakebase Autoscaling project (charge-up-australia) is
+  # managed outside DABs. All provisioning (UC catalog, Sync Table,
+  # PostGIS, roles, app tables) is handled by notebook 02_verify_sync.py.
+  # ----------------------------------------------------------
+
+  # ----------------------------------------------------------
+  # Job: Data Ingestion Pipeline
+  # ----------------------------------------------------------
+  jobs:
+    ingest_ev_stations:
+      name: "[${bundle.target}] Charge Up - Ingest EV Stations"
+      tasks:
+        - task_key: ingest_data
+          notebook_task:
+            notebook_path: ./src/notebooks/01_ingest_stations.py
+
+        - task_key: verify_sync
+          depends_on:
+            - task_key: ingest_data
+          notebook_task:
+            notebook_path: ./src/notebooks/02_verify_sync.py
+
+      schedule:
+        # Run daily at 6am AEST to refresh station data
+        quartz_cron_expression: "0 0 20 * * ?"  # 8pm UTC = 6am AEST
+        timezone_id: Australia/Sydney
+        pause_status: PAUSED
+
+    cleanup_resources:
+      name: "[${bundle.target}] Charge Up - Cleanup All Resources"
+      tasks:
+        - task_key: cleanup
+          notebook_task:
+            notebook_path: ./src/notebooks/03_cleanup.py
+
+  # ----------------------------------------------------------
+  # AI/BI Dashboard: Charging Network Overview
+  # ----------------------------------------------------------
+  dashboards:
+    charging_network_overview:
+      display_name: "[${bundle.target}] Charge Up - Network Overview"
+      file_path: ./src/dashboard/charging_network.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+
+targets:
+  dev:
+    mode: development
+    default: true

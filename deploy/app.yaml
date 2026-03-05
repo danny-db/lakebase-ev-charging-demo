@@ -1,0 +1,27 @@
+command:
+  - uvicorn
+  - app:app
+  - --host
+  - "0.0.0.0"
+  - --port
+  - "8000"
+
+env:
+  - name: LAKEBASE_HOST
+    description: Lakebase Autoscaling endpoint host
+    value: ep-falling-cell-d2qidhv0.database.us-east-1.cloud.databricks.com
+  - name: LAKEBASE_PORT
+    description: Lakebase Postgres port
+    value: "5432"
+  - name: LAKEBASE_DATABASE
+    description: Lakebase database name (default for autoscaling)
+    value: charge_up_db
+  - name: LAKEBASE_SCHEMA
+    description: Postgres schema name
+    value: charging
+  - name: LAKEBASE_USER
+    description: Native Postgres role username
+    value: charge_up_app
+  - name: LAKEBASE_PASSWORD
+    description: Native Postgres role password
+    value: ""  # Set your app role password

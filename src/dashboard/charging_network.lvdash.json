@@ -1,0 +1,606 @@
+{
+  "datasets": [
+    {
+      "name": "sql_query",
+      "displayName": "Total Stations",
+      "queryLines": [
+        "SELECT COUNT(*) AS total_stations FROM danny_demo_catalog.charging.stations"
+      ]
+    },
+    {
+      "name": "sql_query_dc",
+      "displayName": "DC Fast Chargers",
+      "queryLines": [
+        "SELECT COUNT(*) AS dc_stations FROM danny_demo_catalog.charging.stations WHERE charger_type = 'DC'"
+      ]
+    },
+    {
+      "name": "sql_query_reports",
+      "displayName": "Recent Reports",
+      "queryLines": [
+        "SELECT COUNT(*) AS total_reports FROM charge_up_au.charging.user_reports WHERE created_at > NOW() - INTERVAL 1 DAY"
+      ]
+    },
+    {
+      "name": "sql_query_by_state",
+      "displayName": "Stations by State",
+      "queryLines": [
+        "SELECT state, COUNT(*) AS station_count FROM danny_demo_catalog.charging.stations WHERE state IS NOT NULL AND state != '' GROUP BY state ORDER BY station_count DESC"
+      ]
+    },
+    {
+      "name": "sql_query_by_type",
+      "displayName": "By Charger Type",
+      "queryLines": [
+        "SELECT charger_type, COUNT(*) AS count FROM danny_demo_catalog.charging.stations GROUP BY charger_type"
+      ]
+    },
+    {
+      "name": "sql_query_operators",
+      "displayName": "Top Operators",
+      "queryLines": [
+        "SELECT operator, COUNT(*) AS station_count, ROUND(AVG(capacity_kw), 1) AS avg_capacity_kw FROM danny_demo_catalog.charging.stations GROUP BY operator ORDER BY station_count DESC LIMIT 10"
+      ]
+    },
+    {
+      "name": "sql_query_recent_reports",
+      "displayName": "Recent User Reports from Lakebase",
+      "queryLines": [
+        "SELECT s.name AS station_name, r.report_type, r.severity, r.description, r.created_at FROM charge_up_au.charging.user_reports r JOIN danny_demo_catalog.charging.stations s ON r.station_id = s.id ORDER BY r.created_at DESC LIMIT 20"
+      ]
+    },
+    {
+      "name": "sql_query_coverage",
+      "displayName": "State Coverage Analysis",
+      "queryLines": [
+        "SELECT state, COUNT(*) AS total_stations, SUM(CASE WHEN charger_type = 'DC' THEN 1 ELSE 0 END) AS dc_fast_chargers, ROUND(AVG(capacity_kw), 1) AS avg_capacity_kw, SUM(CASE WHEN is_free THEN 1 ELSE 0 END) AS free_stations FROM danny_demo_catalog.charging.stations WHERE state IS NOT NULL AND state != '' GROUP BY state ORDER BY total_stations DESC"
+      ]
+    },
+    {
+      "name": "sql_query_map",
+      "displayName": "Station Locations",
+      "queryLines": [
+        "SELECT id, name, lat, lng, state, charger_type, operator, capacity_kw FROM danny_demo_catalog.charging.stations WHERE lat IS NOT NULL AND lng IS NOT NULL"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "charging_overview",
+      "displayName": "Charge Up Australia - Network Overview",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "total_stations_kpi",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sql_query",
+                  "fields": [
+                    { "name": "total_stations", "expression": "`total_stations`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": { "fieldName": "total_stations", "displayName": "Total Stations" }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total Stations"
+              }
+            }
+          },
+          "position": { "x": 0, "y": 0, "width": 2, "height": 2 }
+        },
+        {
+          "widget": {
+            "name": "dc_chargers_kpi",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sql_query_dc",
+                  "fields": [
+                    { "name": "dc_stations", "expression": "`dc_stations`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": { "fieldName": "dc_stations", "displayName": "DC Fast Chargers" }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "DC Fast Chargers"
+              }
+            }
+          },
+          "position": { "x": 2, "y": 0, "width": 2, "height": 2 }
+        },
+        {
+          "widget": {
+            "name": "open_reports_kpi",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sql_query_reports",
+                  "fields": [
+                    { "name": "total_reports", "expression": "`total_reports`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": { "fieldName": "total_reports", "displayName": "Open Reports" }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "User Reports (24h)"
+              }
+            }
+          },
+          "position": { "x": 4, "y": 0, "width": 2, "height": 2 }
+        },
+        {
+          "widget": {
+            "name": "filter_state",
+            "queries": [
+              {
+                "name": "filter_state_map",
+                "query": {
+                  "datasetName": "sql_query_map",
+                  "fields": [
+                    { "name": "state", "expression": "`state`" },
+                    { "name": "state_associativity", "expression": "COUNT_IF(`associative_filter_predicate_group`)" }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "state",
+                    "displayName": "State",
+                    "queryName": "filter_state_map"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "State"
+              }
+            }
+          },
+          "position": { "x": 0, "y": 2, "width": 2, "height": 1 }
+        },
+        {
+          "widget": {
+            "name": "filter_charger_type",
+            "queries": [
+              {
+                "name": "filter_charger_type_map",
+                "query": {
+                  "datasetName": "sql_query_map",
+                  "fields": [
+                    { "name": "charger_type", "expression": "`charger_type`" },
+                    { "name": "charger_type_associativity", "expression": "COUNT_IF(`associative_filter_predicate_group`)" }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "charger_type",
+                    "displayName": "Charger Type",
+                    "queryName": "filter_charger_type_map"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Charger Type (AC/DC)"
+              }
+            }
+          },
+          "position": { "x": 2, "y": 2, "width": 2, "height": 1 }
+        },
+        {
+          "widget": {
+            "name": "station_map",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sql_query_map",
+                  "fields": [
+                    { "name": "lat", "expression": "`lat`" },
+                    { "name": "lng", "expression": "`lng`" },
+                    { "name": "name", "expression": "`name`" },
+                    { "name": "charger_type", "expression": "`charger_type`" },
+                    { "name": "state", "expression": "`state`" },
+                    { "name": "operator", "expression": "`operator`" },
+                    { "name": "capacity_kw", "expression": "`capacity_kw`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "symbol-map",
+              "encodings": {
+                "coordinates": {
+                  "latitude": { "fieldName": "lat", "displayName": "lat" },
+                  "longitude": { "fieldName": "lng", "displayName": "lng" }
+                },
+                "color": { "fieldName": "charger_type", "displayName": "Charger Type", "scale": { "type": "categorical" } },
+                "extra": [
+                  { "fieldName": "name" },
+                  { "fieldName": "operator" },
+                  { "fieldName": "capacity_kw" }
+                ]
+              },
+              "mark": {
+                "size": -0.2
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Station Locations"
+              }
+            }
+          },
+          "position": { "x": 0, "y": 3, "width": 6, "height": 6 }
+        },
+        {
+          "widget": {
+            "name": "stations_by_state",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sql_query_by_state",
+                  "fields": [
+                    { "name": "state", "expression": "`state`" },
+                    { "name": "station_count", "expression": "`station_count`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": { "fieldName": "state", "displayName": "State", "scale": { "type": "categorical" } },
+                "y": { "fieldName": "station_count", "displayName": "Stations", "scale": { "type": "quantitative" } },
+                "label": { "show": true }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Stations by State"
+              }
+            }
+          },
+          "position": { "x": 0, "y": 9, "width": 3, "height": 4 }
+        },
+        {
+          "widget": {
+            "name": "charger_type_distribution",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sql_query_by_type",
+                  "fields": [
+                    { "name": "charger_type", "expression": "`charger_type`" },
+                    { "name": "count", "expression": "`count`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": { "fieldName": "count", "displayName": "Count", "scale": { "type": "quantitative" } },
+                "color": { "fieldName": "charger_type", "displayName": "Charger Type", "scale": { "type": "categorical" } }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "AC vs DC Split"
+              }
+            }
+          },
+          "position": { "x": 3, "y": 9, "width": 3, "height": 4 }
+        },
+        {
+          "widget": {
+            "name": "top_operators",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sql_query_operators",
+                  "fields": [
+                    { "name": "operator", "expression": "`operator`" },
+                    { "name": "station_count", "expression": "`station_count`" },
+                    { "name": "avg_capacity_kw", "expression": "`avg_capacity_kw`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "operator", "type": "string", "displayAs": "string",
+                    "title": "Operator", "displayName": "Operator",
+                    "order": 10000, "alignContent": "left", "allowHTML": false, "allowSearch": false,
+                    "booleanValues": ["false", "true"], "dateTimeFormat": "YYYY-MM-DD",
+                    "highlightLinks": false, "imageHeight": "", "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}", "imageWidth": "", "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}", "preserveWhitespace": false,
+                    "useMonospaceFont": false, "visible": true
+                  },
+                  {
+                    "fieldName": "station_count", "type": "integer", "displayAs": "number",
+                    "title": "Stations", "displayName": "Stations",
+                    "order": 10001, "alignContent": "right", "allowHTML": false, "allowSearch": false,
+                    "booleanValues": ["false", "true"], "dateTimeFormat": "YYYY-MM-DD",
+                    "highlightLinks": false, "imageHeight": "", "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}", "imageWidth": "", "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}", "preserveWhitespace": false,
+                    "useMonospaceFont": false, "visible": true
+                  },
+                  {
+                    "fieldName": "avg_capacity_kw", "type": "float", "displayAs": "number",
+                    "title": "Avg kW", "displayName": "Avg kW",
+                    "order": 10002, "alignContent": "right", "allowHTML": false, "allowSearch": false,
+                    "booleanValues": ["false", "true"], "dateTimeFormat": "YYYY-MM-DD",
+                    "highlightLinks": false, "imageHeight": "", "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}", "imageWidth": "", "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}", "preserveWhitespace": false,
+                    "useMonospaceFont": false, "visible": true
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Top 10 Operators"
+              },
+              "invisibleColumns": [],
+              "itemsPerPage": 10,
+              "paginationSize": "default",
+              "condensed": false,
+              "withRowNumber": false,
+              "allowHTMLByDefault": false
+            }
+          },
+          "position": { "x": 0, "y": 13, "width": 3, "height": 4 }
+        },
+        {
+          "widget": {
+            "name": "recent_reports",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sql_query_recent_reports",
+                  "fields": [
+                    { "name": "station_name", "expression": "`station_name`" },
+                    { "name": "report_type", "expression": "`report_type`" },
+                    { "name": "severity", "expression": "`severity`" },
+                    { "name": "description", "expression": "`description`" },
+                    { "name": "created_at", "expression": "`created_at`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "station_name", "type": "string", "displayAs": "string",
+                    "title": "Station", "displayName": "Station",
+                    "order": 10000, "alignContent": "left", "allowHTML": false, "allowSearch": false,
+                    "booleanValues": ["false", "true"], "dateTimeFormat": "YYYY-MM-DD",
+                    "highlightLinks": false, "imageHeight": "", "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}", "imageWidth": "", "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}", "preserveWhitespace": false,
+                    "useMonospaceFont": false, "visible": true
+                  },
+                  {
+                    "fieldName": "report_type", "type": "string", "displayAs": "string",
+                    "title": "Type", "displayName": "Type",
+                    "order": 10001, "alignContent": "left", "allowHTML": false, "allowSearch": false,
+                    "booleanValues": ["false", "true"], "dateTimeFormat": "YYYY-MM-DD",
+                    "highlightLinks": false, "imageHeight": "", "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}", "imageWidth": "", "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}", "preserveWhitespace": false,
+                    "useMonospaceFont": false, "visible": true
+                  },
+                  {
+                    "fieldName": "severity", "type": "integer", "displayAs": "number",
+                    "title": "Severity", "displayName": "Severity",
+                    "order": 10002, "alignContent": "right", "allowHTML": false, "allowSearch": false,
+                    "booleanValues": ["false", "true"], "dateTimeFormat": "YYYY-MM-DD",
+                    "highlightLinks": false, "imageHeight": "", "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}", "imageWidth": "", "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}", "preserveWhitespace": false,
+                    "useMonospaceFont": false, "visible": true
+                  },
+                  {
+                    "fieldName": "description", "type": "string", "displayAs": "string",
+                    "title": "Description", "displayName": "Description",
+                    "order": 10003, "alignContent": "left", "allowHTML": false, "allowSearch": false,
+                    "booleanValues": ["false", "true"], "dateTimeFormat": "YYYY-MM-DD",
+                    "highlightLinks": false, "imageHeight": "", "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}", "imageWidth": "", "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}", "preserveWhitespace": false,
+                    "useMonospaceFont": false, "visible": true
+                  },
+                  {
+                    "fieldName": "created_at", "type": "datetime", "displayAs": "datetime",
+                    "title": "Reported", "displayName": "Reported",
+                    "order": 10004, "alignContent": "right", "allowHTML": false, "allowSearch": false,
+                    "booleanValues": ["false", "true"], "dateTimeFormat": "YYYY-MM-DD HH:mm",
+                    "highlightLinks": false, "imageHeight": "", "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}", "imageWidth": "", "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}", "preserveWhitespace": false,
+                    "useMonospaceFont": false, "visible": true
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Recent User Reports (Live from Lakebase)"
+              },
+              "invisibleColumns": [],
+              "itemsPerPage": 20,
+              "paginationSize": "default",
+              "condensed": false,
+              "withRowNumber": false,
+              "allowHTMLByDefault": false
+            }
+          },
+          "position": { "x": 3, "y": 13, "width": 3, "height": 4 }
+        },
+        {
+          "widget": {
+            "name": "coverage_by_state",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sql_query_coverage",
+                  "fields": [
+                    { "name": "state", "expression": "`state`" },
+                    { "name": "total_stations", "expression": "`total_stations`" },
+                    { "name": "dc_fast_chargers", "expression": "`dc_fast_chargers`" },
+                    { "name": "avg_capacity_kw", "expression": "`avg_capacity_kw`" },
+                    { "name": "free_stations", "expression": "`free_stations`" }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "state", "type": "string", "displayAs": "string",
+                    "title": "State", "displayName": "State",
+                    "order": 10000, "alignContent": "left", "allowHTML": false, "allowSearch": false,
+                    "booleanValues": ["false", "true"], "dateTimeFormat": "YYYY-MM-DD",
+                    "highlightLinks": false, "imageHeight": "", "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}", "imageWidth": "", "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}", "preserveWhitespace": false,
+                    "useMonospaceFont": false, "visible": true
+                  },
+                  {
+                    "fieldName": "total_stations", "type": "integer", "displayAs": "number",
+                    "title": "Total", "displayName": "Total",
+                    "order": 10001, "alignContent": "right", "allowHTML": false, "allowSearch": false,
+                    "booleanValues": ["false", "true"], "dateTimeFormat": "YYYY-MM-DD",
+                    "highlightLinks": false, "imageHeight": "", "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}", "imageWidth": "", "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}", "preserveWhitespace": false,
+                    "useMonospaceFont": false, "visible": true
+                  },
+                  {
+                    "fieldName": "dc_fast_chargers", "type": "integer", "displayAs": "number",
+                    "title": "DC Fast", "displayName": "DC Fast",
+                    "order": 10002, "alignContent": "right", "allowHTML": false, "allowSearch": false,
+                    "booleanValues": ["false", "true"], "dateTimeFormat": "YYYY-MM-DD",
+                    "highlightLinks": false, "imageHeight": "", "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}", "imageWidth": "", "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}", "preserveWhitespace": false,
+                    "useMonospaceFont": false, "visible": true
+                  },
+                  {
+                    "fieldName": "avg_capacity_kw", "type": "float", "displayAs": "number",
+                    "title": "Avg kW", "displayName": "Avg kW",
+                    "order": 10003, "alignContent": "right", "allowHTML": false, "allowSearch": false,
+                    "booleanValues": ["false", "true"], "dateTimeFormat": "YYYY-MM-DD",
+                    "highlightLinks": false, "imageHeight": "", "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}", "imageWidth": "", "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}", "preserveWhitespace": false,
+                    "useMonospaceFont": false, "visible": true
+                  },
+                  {
+                    "fieldName": "free_stations", "type": "integer", "displayAs": "number",
+                    "title": "Free", "displayName": "Free",
+                    "order": 10004, "alignContent": "right", "allowHTML": false, "allowSearch": false,
+                    "booleanValues": ["false", "true"], "dateTimeFormat": "YYYY-MM-DD",
+                    "highlightLinks": false, "imageHeight": "", "imageTitleTemplate": "{{ @ }}",
+                    "imageUrlTemplate": "{{ @ }}", "imageWidth": "", "linkOpenInNewTab": true,
+                    "linkTextTemplate": "{{ @ }}", "linkTitleTemplate": "{{ @ }}",
+                    "linkUrlTemplate": "{{ @ }}", "preserveWhitespace": false,
+                    "useMonospaceFont": false, "visible": true
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "State Coverage Analysis"
+              },
+              "invisibleColumns": [],
+              "itemsPerPage": 10,
+              "paginationSize": "default",
+              "condensed": false,
+              "withRowNumber": false,
+              "allowHTMLByDefault": false
+            }
+          },
+          "position": { "x": 0, "y": 17, "width": 6, "height": 4 }
+        }
+      ]
+    }
+  ]
+}
